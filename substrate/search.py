@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import random
+import time
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import List, Optional, Tuple
@@ -157,7 +158,7 @@ def render_champion(cfg: SearchConfig, champion_params: RuleParams, gen_idx: int
     return video_path
 
 
-def run_search(cfg: SearchConfig) -> List[RuleParams]:
+def run_search(cfg: SearchConfig, log=print) -> List[RuleParams]:
     # Compile once and reuse across generations/shapes (batched eval vs B=1 champion
     # render): torch.compile caches per input shape internally, so a single wrapper
     # here avoids re-tracing every generation. Skipped on cpu (compile warmup isn't
@@ -167,12 +168,24 @@ def run_search(cfg: SearchConfig) -> List[RuleParams]:
 
     resume = load_resume_state(cfg)
     start_gen, params_list = resume if resume is not None else (0, initial_population(cfg))
+    if resume is not None:
+        log(f"resuming from generation {start_gen}/{cfg.generations}", flush=True)
 
     for gen in range(start_gen, cfg.generations):
+        t0 = time.time()
         fitness, _recorder, _A = evaluate_population(params_list, cfg, step_fn=step_fn)
         log_generation(cfg, gen, params_list, fitness)
         champion_idx = int(torch.argmax(fitness).item())
         render_champion(cfg, params_list[champion_idx], gen, step_fn=step_fn)
+        elapsed = time.time() - t0
+        log(
+            f"[gen {gen:04d}/{cfg.generations}] "
+            f"champion_fitness={fitness.max().item():.6f} "
+            f"mean_fitness={fitness.mean().item():.6f} "
+            f"nonzero={int((fitness > 0).sum().item())}/{len(params_list)} "
+            f"({elapsed:.1f}s)",
+            flush=True,
+        )
         params_list = evolve_population(params_list, fitness, cfg, gen)
 
     return params_list
