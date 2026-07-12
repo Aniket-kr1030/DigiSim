@@ -12,6 +12,7 @@ ENTROPY_BINS = 64
 STRUCTURE_THETA = 0.1
 STRUCTURE_MIN_AREA = 20
 LABEL_PROPAGATION_ITERS = 48
+SATURATE_ENTROPY_FRAC = 0.9  # "entropy in top decile" of max_entropy()
 
 
 def mass(A: torch.Tensor) -> torch.Tensor:

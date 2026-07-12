@@ -6,13 +6,12 @@ import torch
 
 from substrate.config import RuleParams, WorldConfig, stack_params
 from substrate.world import build_kernels, init_state, step
-from substrate.telemetry import activity, entropy, max_entropy
+from substrate.telemetry import activity, entropy, max_entropy, SATURATE_ENTROPY_FRAC
 
 N_SEEDS = 20
 T_TICKS = 2000
 SAMPLE_EVERY = 25
 INERT_ACTIVITY = 1e-4
-SATURATE_ENTROPY_FRAC = 0.9
 
 
 def test_random_universes_mostly_die_or_saturate():
